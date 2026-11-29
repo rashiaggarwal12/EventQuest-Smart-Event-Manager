@@ -55,79 +55,84 @@ func SetupRoutes(app *fiber.App, cfg *config.Config, repo *handlers.Repository) 
 	// -----------------------------
 	// Event Routes
 	// -----------------------------
+	// Access rules:
+	//   access = the event's agent, its event manager, or an admin
+	//   owner  = the event's agent or an admin
+	access := repo.RequireEventAccess
+	owner := repo.RequireEventOwner
+
 	events := protected.Group("/events")
-	events.Get("/", repo.GetEvents)
-	events.Post("/", repo.CreateEvent)
-	events.Get("/:id", repo.GetEvent)
-	events.Put("/:id", repo.UpdateEvent)
-	events.Delete("/:id", repo.DeleteEvent)
-	events.Get("/:id/venues", repo.GetEventVenues)
-	events.Get("/:id/allocations", repo.GetEventAllocations)
-	events.Post("/:id/guests", repo.CreateGuest)
-	events.Post("/:id/auto-allocate", repo.AutoAllocate)
-	events.Get("/:id/guests", repo.GetGuests)
-	events.Post("/:id/event-manager", repo.AssignEventManager)
-	events.Post("/:id/send-invites", repo.SendInvites) // New route
-	events.Post("/:id/finalize", repo.FinalizeRooms)
-	events.Post("/:id/reopen", repo.ReopenAllocation)
-	events.Post("/:id/ai-allocate", repo.AIAllocate) // Read-only AI suggestion engine
+	events.Get("/", repo.GetEvents)    // lists only the caller's own events
+	events.Post("/", repo.CreateEvent) // creates an event owned by the caller
+	events.Get("/:id", access, repo.GetEvent)
+	events.Put("/:id", access, repo.UpdateEvent)
+	events.Delete("/:id", owner, repo.DeleteEvent)
+	events.Get("/:id/venues", access, repo.GetEventVenues)
+	events.Get("/:id/allocations", access, repo.GetEventAllocations)
+	events.Post("/:id/guests", access, repo.CreateGuest)
+	events.Post("/:id/auto-allocate", access, repo.AutoAllocate)
+	events.Get("/:id/guests", access, repo.GetGuests)
+	events.Post("/:id/event-manager", owner, repo.AssignEventManager)
+	events.Post("/:id/send-invites", access, repo.SendInvites)
+	events.Post("/:id/finalize", access, repo.FinalizeRooms)
+	events.Post("/:id/reopen", access, repo.ReopenAllocation)
+	events.Post("/:id/ai-allocate", access, repo.AIAllocate) // Read-only AI suggestion engine
 
 	// Cart Routes
-	events.Get("/:id/cart", repo.GetEventCart)
-	events.Post("/:id/cart", repo.AddToCart)
-	events.Post("/:id/cart/bulk", repo.BulkAddToCart)
-	events.Patch("/:id/cart/:cartItemId", repo.UpdateCartItem)
-	events.Delete("/:id/cart/:cartItemId", repo.RemoveFromCart)
-	events.Delete("/:id/cart/hotel/:hotelId", repo.RemoveHotelGroupFromCart)
-	events.Post("/:id/cart/approve", repo.UpdateCartStatus)
+	events.Get("/:id/cart", access, repo.GetEventCart)
+	events.Post("/:id/cart", access, repo.AddToCart)
+	events.Post("/:id/cart/bulk", access, repo.BulkAddToCart)
+	events.Patch("/:id/cart/:cartItemId", access, repo.UpdateCartItem)
+	events.Delete("/:id/cart/:cartItemId", access, repo.RemoveFromCart)
+	events.Delete("/:id/cart/hotel/:hotelId", access, repo.RemoveHotelGroupFromCart)
+	events.Post("/:id/cart/approve", access, repo.UpdateCartStatus)
+
+	// --- Event-Specific Flight Booking Routes ---
+	events.Get("/:id/flights", access, repo.GetEventFlightBookings)
+	events.Post("/:id/flights/book", access, repo.BookFlightForEvent)
+	events.Delete("/:id/flights/:booking_id", access, repo.CancelFlightBooking)
+
+	// --- Event-Specific Transfer Booking Routes ---
+	events.Get("/:id/transfers", access, repo.GetEventTransferBookings)
+	events.Post("/:id/transfers/book", access, repo.BookTransferForEvent)
+	events.Delete("/:id/transfers/:booking_id", access, repo.CancelTransferBooking)
 
 	// -----------------------------
-	// Guest Routes
+	// Guest Routes (access checked through the guest's event)
 	// -----------------------------
+	guestAccess := repo.RequireGuestAccess
 	guests := protected.Group("/guests")
-	guests.Get("/:id", repo.GetGuest)
-	guests.Patch("/:id", repo.UpdateGuest)
-	guests.Delete("/:id", repo.DeleteGuest)
-	guests.Post("/:id/subguests", repo.AddSubGuest)
+	guests.Get("/:id", guestAccess, repo.GetGuest)
+	guests.Patch("/:id", guestAccess, repo.UpdateGuest)
+	guests.Delete("/:id", guestAccess, repo.DeleteGuest)
+	guests.Post("/:id/subguests", guestAccess, repo.AddSubGuest)
 
 	// -----------------------------
-	// Allocation Routes
+	// Allocation Routes (placeholders, admin only until implemented)
 	// -----------------------------
-	allocations := protected.Group("/allocations")
+	allocations := protected.Group("/allocations", repo.RequireAdmin)
 	allocations.Post("/", repo.CreateAllocation)
 	allocations.Put("/:id", repo.UpdateAllocation)
 
 	// -----------------------------
-	// Flight Routes
+	// Global Flight & Transfer Catalog (read: any user, write: admin)
 	// -----------------------------
-	// Event-specific	// --- Global Flight Routes (Public) ---
+	admin := repo.RequireAdmin
+
 	flights := protected.Group("/flights")
-	flights.Get("/locations", repo.GetFlightLocations) // Get unique booking locations
-	flights.Get("/", repo.GetAllFlights)               // List all global flights
-	flights.Get("/:id", repo.GetFlight)                // Get single flight
-	flights.Post("/", repo.CreateFlight)               // Create flight (admin)
-	flights.Put("/:id", repo.UpdateFlight)             // Update flight (admin)
-	flights.Delete("/:id", repo.DeleteFlight)          // Delete flight (admin)
+	flights.Get("/locations", repo.GetFlightLocations)
+	flights.Get("/", repo.GetAllFlights)
+	flights.Get("/:id", repo.GetFlight)
+	flights.Post("/", admin, repo.CreateFlight)
+	flights.Put("/:id", admin, repo.UpdateFlight)
+	flights.Delete("/:id", admin, repo.DeleteFlight)
 
-	// --- Global Transfer Routes (Public) ---
 	transfers := protected.Group("/transfers")
-	transfers.Get("/", repo.GetAllTransfers)      // List all global transfers
-	transfers.Get("/:id", repo.GetTransfer)       // Get single transfer
-	transfers.Post("/", repo.CreateTransfer)      // Create transfer (admin)
-	transfers.Put("/:id", repo.UpdateTransfer)    // Update transfer (admin)
-	transfers.Delete("/:id", repo.DeleteTransfer) // Delete transfer (admin)
-
-	// --- Event-Specific Flight Booking Routes ---
-	eventFlights := events.Group("/:id/flights")
-	eventFlights.Get("/", repo.GetEventFlightBookings)            // Get event's flight bookings
-	eventFlights.Post("/book", repo.BookFlightForEvent)           // Book a flight for event
-	eventFlights.Delete("/:booking_id", repo.CancelFlightBooking) // Cancel flight booking
-
-	// --- Event-Specific Transfer Booking Routes ---
-	eventTransfers := events.Group("/:id/transfers")
-	eventTransfers.Get("/", repo.GetEventTransferBookings)            // Get event's transfer bookings
-	eventTransfers.Post("/book", repo.BookTransferForEvent)           // Book a transfer for event
-	eventTransfers.Delete("/:booking_id", repo.CancelTransferBooking) // Cancel transfer booking
+	transfers.Get("/", repo.GetAllTransfers)
+	transfers.Get("/:id", repo.GetTransfer)
+	transfers.Post("/", admin, repo.CreateTransfer)
+	transfers.Put("/:id", admin, repo.UpdateTransfer)
+	transfers.Delete("/:id", admin, repo.DeleteTransfer)
 
 	// -----------------------------
 	// Hotel Routes (Public)
@@ -150,6 +155,6 @@ func SetupRoutes(app *fiber.App, cfg *config.Config, repo *handlers.Repository) 
 	negotiation.Get("/token/:token", repo.GetNegotiationByToken) // Resolve share_token to session
 
 	// --- TBO Admin Routes ---
-	admin := protected.Group("/admin")
-	admin.Get("/negotiations", repo.GetAllNegotiations)
+	adminGroup := protected.Group("/admin", repo.RequireAdmin)
+	adminGroup.Get("/negotiations", repo.GetAllNegotiations)
 }

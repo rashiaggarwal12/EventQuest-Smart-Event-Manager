@@ -234,7 +234,7 @@ func (m *Repository) DeleteFlight(c *fiber.Ctx) error {
 // CancelFlightBooking cancels a flight booking and restores seats
 // DELETE /api/v1/events/:event_id/flights/:booking_id
 func (m *Repository) CancelFlightBooking(c *fiber.Ctx) error {
-	eventID := c.Params("event_id")
+	eventID := c.Params("id")
 	bookingID := c.Params("booking_id")
 
 	var booking models.FlightBooking

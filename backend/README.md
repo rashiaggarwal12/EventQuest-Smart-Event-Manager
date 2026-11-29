@@ -221,7 +221,7 @@ go mod download
 
 ```bash
 go run ./cmd/seeder          # creates tables + demo hotels, flights, transfers, users
-go run ./cmd/seed_tbo_agent  # creates the TBO admin account (tbo@test.com)
+go run ./cmd/seed_tbo_agent  # creates the platform admin account (tbo@test.com)
 ```
 
 ### 5. Start the server

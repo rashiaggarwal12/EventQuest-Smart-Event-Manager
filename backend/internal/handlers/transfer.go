@@ -235,7 +235,7 @@ func (m *Repository) DeleteTransfer(c *fiber.Ctx) error {
 // CancelTransferBooking cancels a transfer booking and restores cabs
 // DELETE /api/v1/events/:event_id/transfers/:booking_id
 func (m *Repository) CancelTransferBooking(c *fiber.Ctx) error {
-	eventID := c.Params("event_id")
+	eventID := c.Params("id")
 	bookingID := c.Params("booking_id")
 
 	var booking models.TransferBooking

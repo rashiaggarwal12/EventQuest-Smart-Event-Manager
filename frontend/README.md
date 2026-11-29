@@ -20,7 +20,6 @@
 - [UI Component Library](#-ui-component-library)
 - [Environment Variables](#-environment-variables)
 - [Scripts](#-scripts)
-- [Documentation](#-documentation)
 
 ---
 
@@ -54,7 +53,7 @@ Instead of juggling spreadsheets and email chains, agents get a centralised comm
 | **Negotiation Module** | Agents negotiate hotel pricing; hotels submit counter-bids |
 | **Post-Booking Intelligence** | Analytics and insights after bookings are locked |
 | **Real-Time Booking Status** | Track the status of each booking in real time |
-| **TBO Admin Panel** | Internal admin interface for platform-level management |
+| **Admin Panel** | Internal admin interface for platform-level management |
 
 ---
 
@@ -107,7 +106,7 @@ The app will be available at **http://localhost:3000**
 ## 📁 Project Structure
 
 ```
-tbo/
+frontend/
 ├── src/
 │   ├── app/                    # Next.js App Router (pages & API routes)
 │   │   ├── layout.tsx          # Root layout with all providers
@@ -346,17 +345,6 @@ npx tsc --noEmit
 # Clear Next.js build cache
 rm -rf .next
 ```
-
----
-
-## 📚 Documentation
-
-| File | Description |
-|------|-------------|
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Full architecture deep-dive: patterns, guidelines, naming conventions |
-| [`docs/QUICK_REFERENCE.md`](docs/QUICK_REFERENCE.md) | Cheat sheet: common tasks, import aliases, component usage |
-| [`docs/head_guest_prd.md`](docs/head_guest_prd.md) | Product requirements for the Head Guest Portal feature |
-| [`docs/implementation.md`](docs/implementation.md) | Implementation notes and decisions |
 
 ---
 

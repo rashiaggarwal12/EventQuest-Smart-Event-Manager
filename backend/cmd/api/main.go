@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"os"
 	"strings" // Added for joining allowed origins
 
 	"github.com/rashiaggarwal12/EventQuest-Smart-Event-Manager/backend/internal/config"
@@ -21,6 +22,11 @@ func main() {
 
 	// 2. Load Centralized Config (All os.Getenv happens INSIDE here)
 	cfg := config.Load()
+
+	// Never run in production with the built-in development JWT secret.
+	if cfg.Env == "production" && os.Getenv("JWT_SECRET_KEY") == "" && os.Getenv("JWT_SECRET") == "" {
+		log.Fatal("❌ JWT_SECRET_KEY must be set when ENV=production")
+	}
 
 	// Initialize Store
 	store.InitDB()

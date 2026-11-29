@@ -48,7 +48,7 @@ cp .env.example .env
 # Edit .env: set DATABASE_URL to your database and JWT_SECRET_KEY to a random string
 
 go run ./cmd/seeder          # creates the tables and demo data (wipes existing tables!)
-go run ./cmd/seed_tbo_agent  # creates the TBO admin account
+go run ./cmd/seed_tbo_agent  # creates the platform admin account
 go run ./cmd/api             # starts the API on http://localhost:8080
 ```
 
@@ -69,7 +69,7 @@ Open **http://localhost:3000** and use a demo account:
 |---|---|---|
 | Travel agent | `agent@demo.com` | `Admin@123` |
 | Event manager | `eventmanager@demo.com` | `Admin@123` |
-| TBO admin | `tbo@test.com` | `Test@123` |
+| Platform admin | `tbo@test.com` | `Test@123` |
 
 > ⚠️ These passwords are public. On a deployed copy, change them or remove these accounts before sharing the link.
 

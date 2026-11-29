@@ -113,6 +113,9 @@ func (r *Repository) StartNegotiation(c *fiber.Ctx) error {
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid Cart/Event ID"})
 	}
+	if err := r.checkEventAccess(c, eventID, false); err != nil {
+		return respondAccessError(c, err)
+	}
 
 	// 1. Fetch Cart Items
 	var cartItems []models.CartItem
@@ -428,6 +431,9 @@ func (r *Repository) LockDeal(c *fiber.Ctx) error {
 	var session models.NegotiationSession
 	if err := r.DB.Preload("Event").First(&session, sessionID).Error; err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Session not found"})
+	}
+	if err := r.checkEventAccess(c, session.EventID, false); err != nil {
+		return respondAccessError(c, err)
 	}
 
 	// Fetch last round
