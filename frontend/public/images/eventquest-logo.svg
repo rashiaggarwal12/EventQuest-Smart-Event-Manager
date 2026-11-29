@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="EventQuest">
+  <path d="M32 60 C26 52 12 40 12 25 A20 20 0 0 1 52 25 C52 40 38 52 32 60 Z" fill="#0f766e"/>
+  <rect x="21" y="15" width="22" height="19" rx="3" fill="#ffffff"/>
+  <path d="M21 21 V18 a3 3 0 0 1 3 -3 h16 a3 3 0 0 1 3 3 v3 Z" fill="#e8a54b"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="26" y1="11" x2="26" y2="17" stroke="#ffffff" stroke-width="2.6"/>
+    <line x1="38" y1="11" x2="38" y2="17" stroke="#ffffff" stroke-width="2.6"/>
+    <polyline points="26.5,27.5 30,30.5 37.5,23.5" stroke="#0f766e" stroke-width="3"/>
+  </g>
+</svg>

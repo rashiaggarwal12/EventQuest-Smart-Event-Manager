@@ -1,0 +1,69 @@
+package handlers
+
+import (
+	"context"
+	"encoding/json"
+	"time"
+
+	"github.com/rashiaggarwal12/EventQuest-Smart-Event-Manager/backend/internal/models"
+	"github.com/rashiaggarwal12/EventQuest-Smart-Event-Manager/backend/internal/store"
+	"github.com/rashiaggarwal12/EventQuest-Smart-Event-Manager/backend/internal/utils"
+	"github.com/gofiber/fiber/v2"
+)
+
+// GetRoomsByHotel fetches all available room offers for a specific hotel
+// GET /api/v1/hotels/:hotelCode/rooms
+func (r *Repository) GetRoomsByHotel(c *fiber.Ctx) error {
+	hotelCode := c.Params("hotelCode")
+
+	// 1. Validate Input
+	if hotelCode == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"status":  "error",
+			"message": "hotelCode parameter is required",
+		})
+	}
+
+	var rooms []models.RoomOffer
+	cacheKey := "rooms:hotel:" + hotelCode
+	ctx := context.Background()
+
+	// 2. Try to get from Redis
+	if store.RDB != nil {
+		cachedData, err := store.RDB.Get(ctx, cacheKey).Result()
+		if err == nil {
+			if err := json.Unmarshal([]byte(cachedData), &rooms); err == nil {
+
+				return c.Status(fiber.StatusOK).JSON(fiber.Map{
+					"status": "success",
+					"count":  len(rooms),
+					"data":   rooms,
+				})
+			}
+		} else {
+
+		}
+	}
+
+	// 3. Query Database
+	result := store.DB.Where("hotel_id = ?", hotelCode).Find(&rooms)
+
+	if result.Error != nil {
+		return utils.InternalErrorResponse(c, "Failed to fetch rooms")
+	}
+
+	// 4. Store in Redis
+	if store.RDB != nil {
+		if data, err := json.Marshal(rooms); err == nil {
+			store.RDB.Set(ctx, cacheKey, data, 15*24*time.Hour)
+
+		}
+	}
+
+	// 5. Return Response
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"status": "success",
+		"count":  len(rooms),
+		"data":   rooms,
+	})
+}

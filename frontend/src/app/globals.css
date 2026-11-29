@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+@theme {
+  /* ============================================================
+     Coastal Teal theme
+     Deep teal primary, warm sand neutrals, sand highlight.
+     The Tailwind blue / indigo / purple / gray / neutral scales are
+     re-mapped below, so existing classes like bg-blue-600 pick up
+     the theme without touching every component.
+     ============================================================ */
+
+  /* Font */
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Brand */
+  --color-sand: #e8a54b;
+
+  /* Sidebar / header gradient tokens (names kept for compatibility) */
+  --color-corporate-blue-100: #11504c;
+  --color-corporate-blue-200: #0e3f3e;
+  --color-corporate-blue-300: #0b3131;
+
+  --color-premium-blue-100: #125550;
+  --color-premium-blue-200: #0f4542;
+  --color-premium-blue-300: #0b3333;
+
+  /* Primary: blue-* now renders as teal */
+  --color-blue-50: #effaf8;
+  --color-blue-100: #d5f2ee;
+  --color-blue-200: #aee4dd;
+  --color-blue-300: #7dd0c7;
+  --color-blue-400: #48b3a9;
+  --color-blue-500: #1f968d;
+  --color-blue-600: #0f766e;
+  --color-blue-700: #0e5f59;
+  --color-blue-800: #0f4c48;
+  --color-blue-900: #0e3b3b;
+  --color-blue-950: #072424;
+
+  /* Secondary: indigo-* now renders as deep sea teal */
+  --color-indigo-50: #eef7f8;
+  --color-indigo-100: #d3ebee;
+  --color-indigo-200: #a9d5db;
+  --color-indigo-300: #74b7c0;
+  --color-indigo-400: #4596a1;
+  --color-indigo-500: #2a7984;
+  --color-indigo-600: #1d636d;
+  --color-indigo-700: #18515a;
+  --color-indigo-800: #15434a;
+  --color-indigo-900: #12363c;
+  --color-indigo-950: #0a2226;
+
+  /* Highlight: purple-* and violet-* now render as sand */
+  --color-purple-50: #fdf7ee;
+  --color-purple-100: #faecd5;
+  --color-purple-200: #f4d6a8;
+  --color-purple-300: #eebd76;
+  --color-purple-400: #e8a54b;
+  --color-purple-500: #db8c2c;
+  --color-purple-600: #b87021;
+  --color-purple-700: #93561d;
+  --color-purple-800: #77461d;
+  --color-purple-900: #623b1b;
+  --color-purple-950: #371e0b;
+  --color-violet-50: #fdf7ee;
+  --color-violet-100: #faecd5;
+  --color-violet-200: #f4d6a8;
+  --color-violet-300: #eebd76;
+  --color-violet-400: #e8a54b;
+  --color-violet-500: #db8c2c;
+  --color-violet-600: #b87021;
+  --color-violet-700: #93561d;
+  --color-violet-800: #77461d;
+  --color-violet-900: #623b1b;
+  --color-violet-950: #371e0b;
+
+  /* Warm sand neutrals (neutral-* and gray-*) */
+  --color-neutral-50: #f0f7f6;
+  --color-neutral-100: #efece5;
+  --color-neutral-200: #e6e1d6;
+  --color-neutral-300: #d3cdc0;
+  --color-neutral-400: #a8a196;
+  --color-neutral-500: #7b756c;
+  --color-neutral-600: #5c5850;
+  --color-neutral-700: #44413b;
+  --color-neutral-800: #2c2b27;
+  --color-neutral-900: #1f2423;
+  --color-neutral-950: #141716;
+  --color-gray-50: #f0f7f6;
+  --color-gray-100: #efece5;
+  --color-gray-200: #e6e1d6;
+  --color-gray-300: #d3cdc0;
+  --color-gray-400: #a8a196;
+  --color-gray-500: #7b756c;
+  --color-gray-600: #5c5850;
+  --color-gray-700: #44413b;
+  --color-gray-800: #2c2b27;
+  --color-gray-900: #1f2423;
+  --color-gray-950: #141716;
+
+  /* Semantic Colors */
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
+  --color-processing: #1f968d;
+
+  /* Background Images - Gradients */
+  --gradient-corporate: linear-gradient(180deg, #11504c 0%, #0e3f3e 50%, #0b3131 100%);
+  --gradient-premium: linear-gradient(180deg, #125550 0%, #0f4542 55%, #0b3333 100%);
+}
+
+/* Base Styles */
+@layer base {
+  * {
+    @apply border-neutral-200;
+  }
+  
+  body {
+    @apply bg-neutral-50 text-neutral-900 antialiased;
+  }
+}
+
+/* Custom Utilities */
+@layer utilities {
+  .bg-gradient-corporate {
+    background: linear-gradient(180deg, #11504c 0%, #0e3f3e 50%, #0b3131 100%);
+  }
+
+  .bg-gradient-premium {
+    background: linear-gradient(180deg, #125550 0%, #0f4542 55%, #0b3333 100%);
+  }
+  
+  .shadow-inner-highlight {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  
+  .card {
+    @apply bg-white border border-neutral-200 shadow-sm rounded-lg;
+  }
+}
