@@ -64,10 +64,23 @@ export default function (data) {
 }
 
 export function handleSummary(data) {
+  // Always keep the raw data, even if the text summary below fails
+  // (e.g. a k6 version with a different summary format).
+  const out = { [`loadtest/results/${LABEL}.json`]: JSON.stringify(data, null, 2) };
+  try {
+    out[`loadtest/results/${LABEL}.txt`] = textSummary(data);
+    out.stdout = '\n' + out[`loadtest/results/${LABEL}.txt`];
+  } catch (e) {
+    out.stdout = `\nCould not build text summary (${e}); raw data saved to loadtest/results/${LABEL}.json\n`;
+  }
+  return out;
+}
+
+function textSummary(data) {
   const m = data.metrics;
   const d = m.http_req_duration.values;
   const fmt = (v) => `${v.toFixed(2)} ms`;
-  const lines = [
+  return [
     `EventQuest load test - ${LABEL}`,
     `date:        ${new Date().toISOString()}`,
     `endpoint:    GET ${BASE_URL}/api/v1/events`,
@@ -79,10 +92,4 @@ export function handleSummary(data) {
     `cache hits:  ${(m.cache_hits.values.rate * 100).toFixed(1)}%`,
     '',
   ].join('\n');
-
-  return {
-    stdout: '\n' + lines,
-    [`loadtest/results/${LABEL}.txt`]: lines,
-    [`loadtest/results/${LABEL}.json`]: JSON.stringify(data, null, 2),
-  };
 }
