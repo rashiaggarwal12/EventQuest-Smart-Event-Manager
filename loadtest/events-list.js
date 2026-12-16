@@ -22,6 +22,8 @@ const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080';
 const EMAIL = __ENV.EMAIL || 'agent@demo.com';
 const PASSWORD = __ENV.PASSWORD || 'Admin@123';
 const LABEL = __ENV.LABEL || 'run';
+const VUS = Number(__ENV.VUS || 100);
+const DURATION = __ENV.DURATION || '30s';
 
 // Share of responses served from Redis (the handler marks them "(Cached)")
 const cacheHits = new Rate('cache_hits');
@@ -30,8 +32,8 @@ export const options = {
   scenarios: {
     events_list: {
       executor: 'constant-vus',
-      vus: Number(__ENV.VUS || 100),
-      duration: __ENV.DURATION || '30s',
+      vus: VUS,
+      duration: DURATION,
     },
   },
   summaryTrendStats: ['avg', 'min', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
@@ -84,7 +86,7 @@ function textSummary(data) {
     `EventQuest load test - ${LABEL}`,
     `date:        ${new Date().toISOString()}`,
     `endpoint:    GET ${BASE_URL}/api/v1/events`,
-    `vus:         ${options.scenarios.events_list.vus}, duration ${options.scenarios.events_list.duration}`,
+    `vus:         ${VUS}, duration ${DURATION}`,
     `requests:    ${m.http_reqs.values.count}`,
     `throughput:  ${m.http_reqs.values.rate.toFixed(0)} req/s`,
     `latency:     avg ${fmt(d.avg)} | p50 ${fmt(d.med)} | p95 ${fmt(d['p(95)'])} | p99 ${fmt(d['p(99)'])}`,

@@ -62,10 +62,7 @@ jobs:
           echo "$logs" | grep -q "Connected to Redis" \
             || { echo "::error::API did not connect to Redis"; echo "$logs"; exit 1; }
 
-      # Pinned: the script reads the k6 1.x end-of-test summary format
       - uses: grafana/setup-k6-action@v1
-        with:
-          k6-version: "1.5.0"
 
       - name: Load test - with Redis cache
         run: |
