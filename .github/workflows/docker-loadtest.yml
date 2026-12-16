@@ -2,7 +2,8 @@ name: Docker build & load test
 
 # Builds both Docker images, starts the full stack (Postgres, Redis, API),
 # then load-tests GET /api/v1/events with k6: first with the Redis cache,
-# then with Redis switched off. Results appear on the run's summary page
+# then with Redis switched off. Each mode gets a throughput test (many
+# users) and a latency test (1 user, so no time is spent waiting in a queue). Results appear on the run's summary page
 # and as a downloadable artifact.
 
 on:
@@ -71,6 +72,11 @@ jobs:
           done
           sh loadtest/check-results.sh redis
 
+      - name: Latency test - with Redis cache (1 user, no queueing)
+        run: |
+          k6 run --quiet -e LABEL=latency-redis-1 -e VUS=1 -e DURATION=20s loadtest/events-list.js
+          sh loadtest/check-results.sh latency-redis
+
       - name: Restart API without Redis
         run: |
           docker compose -f docker-compose.yml -f loadtest/docker-compose.no-redis.yml up -d api
@@ -86,6 +92,11 @@ jobs:
           done
           sh loadtest/check-results.sh no-redis
 
+      - name: Latency test - without Redis (1 user, no queueing)
+        run: |
+          k6 run --quiet -e LABEL=latency-no-redis-1 -e VUS=1 -e DURATION=20s loadtest/events-list.js
+          sh loadtest/check-results.sh latency-no-redis
+
       - name: Write results summary
         if: always()
         run: |
@@ -93,7 +104,8 @@ jobs:
             echo "## Load test: GET /api/v1/events"
             echo
             echo "**Runner:** $(nproc) vCPU, $(awk '/MemTotal/ {printf "%.0f GB RAM", $2/1048576}' /proc/meminfo), $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs)"
-            echo "**Load:** $VUS virtual users x $DURATION per run, k6 on the same runner as the API"
+            echo "**Throughput runs** (\`redis-*\`, \`no-redis-*\`): $VUS virtual users x $DURATION each, k6 on the same runner as the API."
+            echo "**Latency runs** (\`latency-*\`): 1 virtual user x 20s, so requests never wait in a queue and the numbers show the real per-request time."
             echo
             echo "| Run | req/s | avg | p50 | p95 | p99 | errors | cache hits |"
             echo "|---|---|---|---|---|---|---|---|"
