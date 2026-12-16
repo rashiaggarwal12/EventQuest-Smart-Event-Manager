@@ -41,11 +41,14 @@ func InitRedis(cfg *config.Config) bool {
 	RDB = client
 	log.Println("✅ Connected to Redis")
 
-	// Set LFU strategy (some hosted providers, e.g. Upstash, do not allow this)
-	if err := RDB.ConfigSet(ctx, "maxmemory-policy", "allkeys-lfu").Err(); err != nil {
+	// Evict only keys that have a TTL (our cache entries), least-frequently-used
+	// first. "allkeys-*" would also evict Asynq's queue keys, which have no TTL,
+	// and silently drop pending email jobs when memory fills up.
+	// Some hosted providers (e.g. Upstash) do not allow CONFIG SET.
+	if err := RDB.ConfigSet(ctx, "maxmemory-policy", "volatile-lfu").Err(); err != nil {
 		log.Println("ℹ️ Could not set Redis eviction policy (not allowed by this provider):", err)
 	} else {
-		log.Println("✅ Redis eviction policy set to allkeys-lfu")
+		log.Println("✅ Redis eviction policy set to volatile-lfu")
 	}
 	return true
 }

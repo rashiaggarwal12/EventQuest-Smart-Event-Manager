@@ -1,0 +1,10 @@
+# Override that runs the API without Redis (no cache, no email queue),
+# for the "uncached" side of the load-test comparison:
+#
+#   docker compose -f docker-compose.yml -f loadtest/docker-compose.no-redis.yml up -d api
+#
+# Switch back with:  docker compose up -d api
+services:
+  api:
+    environment:
+      REDIS_URL: ""

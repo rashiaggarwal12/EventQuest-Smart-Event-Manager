@@ -1,0 +1,90 @@
+# EventQuest local stack: Postgres + Redis + Go API + Next.js frontend
+#
+#   docker compose up -d --build                 # start everything
+#   docker compose --profile seed run --rm seed  # first run only: create tables + demo data
+#   open http://localhost:3000                   # API on http://localhost:8080
+#
+# Optional settings go in a root .env file (never committed), e.g.
+#   JWT_SECRET_KEY=some-long-random-string
+#   GOOGLE_SCRIPT_URL=https://script.google.com/macros/s/.../exec
+
+name: eventquest
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgres://eventquest:eventquest@postgres:5432/eventquest?sslmode=disable
+  REDIS_URL: ${REDIS_URL-redis://redis:6379/0}
+  JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-dev-only-change-me}
+  GOOGLE_SCRIPT_URL: ${GOOGLE_SCRIPT_URL:-}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: eventquest
+      POSTGRES_PASSWORD: eventquest
+      POSTGRES_DB: eventquest
+    ports:
+      - "5433:5432" # 5433 on the host so it doesn't clash with a local Postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eventquest -d eventquest"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      <<: *backend-env
+      PORT: "8080"
+      ENV: development
+      ALLOWED_ORIGINS: http://localhost:3000
+      FRONTEND_URL: http://localhost:3000
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        # Used by the browser, so it points at the host port, not "api"
+        NEXT_PUBLIC_BACKEND_URL: http://localhost:8080
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # One-off: resets the database, then loads demo data and the admin login.
+  seed:
+    build: ./backend
+    profiles: ["seed"]
+    environment: *backend-env
+    command: ["sh", "-c", "/app/seeder && /app/seed_tbo_agent"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:

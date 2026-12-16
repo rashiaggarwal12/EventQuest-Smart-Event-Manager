@@ -1,0 +1,9 @@
+.env
+.env.*
+*.exe
+*.log
+docs/
+scripts/
+README.md
+Dockerfile
+.dockerignore

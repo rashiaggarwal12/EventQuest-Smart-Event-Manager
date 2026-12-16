@@ -19,8 +19,10 @@ A full-stack platform for travel agents who plan group events such as destinatio
 
 ```
 EventQuest-Smart-Event-Manager/
-├── backend/    Go REST API (Fiber, GORM, PostgreSQL)   → see backend/README.md
-└── frontend/   Next.js web app (React, Tailwind CSS)   → see frontend/README.md
+├── backend/             Go REST API (Fiber, GORM, PostgreSQL)   → see backend/README.md
+├── frontend/            Next.js web app (React, Tailwind CSS)   → see frontend/README.md
+├── loadtest/            k6 load tests and recorded results
+└── docker-compose.yml   Full local stack: Postgres, Redis, API, web
 ```
 
 | Part | Technology |
@@ -29,6 +31,28 @@ EventQuest-Smart-Event-Manager/
 | Backend | Go, Fiber v2, GORM, JWT authentication |
 | Database | PostgreSQL |
 | Optional | Redis + Asynq (caching and background emails), Google Apps Script (email sending) |
+| Tooling | Docker / Docker Compose, k6 load testing |
+
+---
+
+## 🐳 Run it with Docker (Postgres + Redis included)
+
+Needs only [Docker Desktop](https://www.docker.com/products/docker-desktop/). This runs the full stack, including Redis, so caching and the Asynq email queue are active.
+
+```bash
+docker compose up -d --build                  # Postgres, Redis, API (:8080), web (:3000)
+docker compose --profile seed run --rm seed   # first run only: tables + demo data (wipes the DB!)
+```
+
+Open **http://localhost:3000** and log in with a demo account below. Useful commands:
+
+```bash
+docker compose logs -f api     # API logs (look for "Connected to Redis")
+docker compose down            # stop (data is kept in Docker volumes)
+docker compose down -v         # stop and delete all data
+```
+
+To send real emails, put `GOOGLE_SCRIPT_URL=...` in a root `.env` file (never committed) and run `docker compose up -d api`.
 
 ---
 
@@ -72,6 +96,26 @@ Open **http://localhost:3000** and use a demo account:
 | Platform admin | `tbo@test.com` | `Test@123` |
 
 > ⚠️ These passwords are public. On a deployed copy, change them or remove these accounts before sharing the link.
+
+---
+
+## 📈 Load testing (k6)
+
+[`loadtest/events-list.js`](loadtest/events-list.js) logs in once, then sends constant traffic to `GET /api/v1/events` and reports throughput, p50/p95/p99 latency, error rate and the Redis cache-hit rate. Install [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/), start the Docker stack, then run from the repo root:
+
+```bash
+# 1. With Redis (cache on)
+k6 run -e LABEL=redis loadtest/events-list.js
+
+# 2. Without Redis (every request goes to Postgres)
+docker compose -f docker-compose.yml -f loadtest/docker-compose.no-redis.yml up -d api
+k6 run -e LABEL=no-redis loadtest/events-list.js
+docker compose up -d api       # switch Redis back on
+```
+
+**No local install needed:** the [Docker build & load test](.github/workflows/docker-loadtest.yml) GitHub Actions workflow does all of this on GitHub. It builds the images, starts the stack, and runs k6 with and without Redis. It runs on pushes to `main` that touch the backend, Docker or load-test files, or by hand from **Actions → Docker build & load test → Run workflow**, where you can choose users, duration and number of repeats. The results table appears on the run's summary page.
+
+Each run writes a summary to `loadtest/results/<LABEL>.txt` (and full data to `.json`). Options: `-e VUS=200 -e DURATION=60s -e BASE_URL=...`. Numbers depend on the machine, so always note the hardware alongside results.
 
 ---
 

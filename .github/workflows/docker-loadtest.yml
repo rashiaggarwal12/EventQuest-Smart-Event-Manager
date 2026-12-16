@@ -1,0 +1,121 @@
+name: Docker build & load test
+
+# Builds both Docker images, starts the full stack (Postgres, Redis, API),
+# then load-tests GET /api/v1/events with k6: first with the Redis cache,
+# then with Redis switched off. Results appear on the run's summary page
+# and as a downloadable artifact.
+
+on:
+  workflow_dispatch:
+    inputs:
+      vus:
+        description: "Concurrent virtual users"
+        default: "100"
+      duration:
+        description: "Duration of each k6 run (e.g. 30s, 1m)"
+        default: "30s"
+      repeats:
+        description: "Runs per mode (results vary a little on shared runners)"
+        default: "3"
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "frontend/Dockerfile"
+      - "loadtest/**"
+      - "docker-compose.yml"
+      - ".github/workflows/docker-loadtest.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-loadtest-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VUS: ${{ inputs.vus || '100' }}
+  DURATION: ${{ inputs.duration || '30s' }}
+  REPEATS: ${{ inputs.repeats || '3' }}
+
+jobs:
+  docker-loadtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker images (api + web)
+        run: docker compose build
+
+      - name: Start Postgres and Redis
+        run: docker compose up -d --wait postgres redis
+
+      - name: Seed database (tables + demo data)
+        run: docker compose --profile seed run --rm seed
+
+      - name: Start API (with Redis)
+        run: |
+          docker compose up -d api
+          sh loadtest/wait-for-api.sh
+          logs="$(docker compose logs api)"
+          echo "$logs" | grep -q "Connected to Redis" \
+            || { echo "::error::API did not connect to Redis"; echo "$logs"; exit 1; }
+
+      - uses: grafana/setup-k6-action@v1
+
+      - name: Load test - with Redis cache
+        run: |
+          for i in $(seq 1 "$REPEATS"); do
+            k6 run --quiet -e LABEL=redis-$i -e VUS="$VUS" -e DURATION="$DURATION" loadtest/events-list.js
+          done
+
+      - name: Restart API without Redis
+        run: |
+          docker compose -f docker-compose.yml -f loadtest/docker-compose.no-redis.yml up -d api
+          sh loadtest/wait-for-api.sh
+          logs="$(docker compose logs api)"
+          echo "$logs" | grep -q "REDIS_URL not set" \
+            || { echo "::error::API is still using Redis"; echo "$logs"; exit 1; }
+
+      - name: Load test - without Redis (Postgres only)
+        run: |
+          for i in $(seq 1 "$REPEATS"); do
+            k6 run --quiet -e LABEL=no-redis-$i -e VUS="$VUS" -e DURATION="$DURATION" loadtest/events-list.js
+          done
+
+      - name: Write results summary
+        if: always()
+        run: |
+          {
+            echo "## Load test: GET /api/v1/events"
+            echo
+            echo "**Runner:** $(nproc) vCPU, $(awk '/MemTotal/ {printf "%.0f GB RAM", $2/1048576}' /proc/meminfo), $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs)"
+            echo "**Load:** $VUS virtual users x $DURATION per run, k6 on the same runner as the API"
+            echo
+            echo "| Run | req/s | avg | p50 | p95 | p99 | errors | cache hits |"
+            echo "|---|---|---|---|---|---|---|---|"
+            for f in loadtest/results/*.json; do
+              [ -e "$f" ] || continue
+              jq -r --arg run "$(basename "$f" .json)" '
+                .metrics as $m | $m.http_req_duration.values as $d |
+                "| \($run) | \($m.http_reqs.values.rate|floor) | \($d.avg*100|round/100) ms | \($d.med*100|round/100) ms | \($d["p(95)"]*100|round/100) ms | \($d["p(99)"]*100|round/100) ms | \($m.http_req_failed.values.rate*10000|round/100)% | \($m.cache_hits.values.rate*1000|round/10)% |"
+              ' "$f"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: loadtest-results
+          path: loadtest/results/
+          if-no-files-found: ignore
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs --tail=200
+
+      - name: Stop stack
+        if: always()
+        run: docker compose down -v
